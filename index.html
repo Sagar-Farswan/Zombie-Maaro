@@ -225,14 +225,36 @@ function recordHighScore(newScore){
   localStorage.setItem(LB_KEY,JSON.stringify(lb.slice(0,10)));
   return isNewBest;
 }
+// --- ONLINE LEADERBOARD (Firebase Realtime Database) ---
+const DB_URL='https://zombie-maaro-default-rtdb.asia-southeast1.firebasedatabase.app';
+let globalTop=null,lbFailed=false,lbBox=null;
+async function syncGlobal(){
+  const p=getMyProfile();
+  try{
+    if(p&&p.best>0){
+      if(!p.uid){p.uid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem(PLAYER_KEY,JSON.stringify(p))}
+      // the database rejects a score that is not higher than the saved one, which is fine
+      await fetch(DB_URL+'/scores/'+p.uid+'.json',{method:'PUT',body:JSON.stringify({name:String(p.name).slice(0,20),score:p.best})});
+    }
+    const r=await fetch(DB_URL+'/scores.json?orderBy="score"&limitToLast=10',{cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    const data=await r.json();
+    globalTop=Object.entries(data||{}).map(([id,e])=>({id,name:String(e.name),score:Number(e.score)||0})).sort((a,b)=>b.score-a.score);
+    lbFailed=false;
+  }catch(e){lbFailed=true}
+  renderLeaderboard(lbBox);
+}
 function renderLeaderboard(container){
   const el=container||document.getElementById('lbRows');
   if(!el)return;
-  const lb=getLeaderboard();
-  if(!lb.length){el.innerHTML='<div class="lb-row" style="justify-content:center;color:#7e9489">No scores yet — be the first!</div>';return;}
-  el.innerHTML=lb.map((e,i)=>`<div class="lb-row"><span>#${i+1} ${e.name.replace(/[<>&]/g,'')}</span><b>${e.score}</b></div>`).join('');
+  lbBox=el;
+  const lb=globalTop||getLeaderboard();
+  const note=lbFailed?'<div class="lb-row" style="justify-content:center;color:#7e9489">Offline: online scores not loaded</div>':'';
+  if(!lb.length){el.innerHTML='<div class="lb-row" style="justify-content:center;color:#7e9489">No scores yet — be the first!</div>'+note;return;}
+  el.innerHTML=lb.map((e,i)=>`<div class="lb-row"><span>#${i+1} ${e.name.replace(/[<>&"']/g,'')}</span><b>${e.score}</b></div>`).join('')+note;
 }
 renderLeaderboard();
+syncGlobal();
 const savedProfile=getMyProfile();
 const nameInput=document.getElementById('playerNameInput');
 if(savedProfile&&nameInput){nameInput.value=savedProfile.name;nameInput.disabled=true;nameInput.title='One player per computer is already logged in'}
@@ -1116,6 +1138,7 @@ function update(dt){
       <div id="leaderboard"><h3>🏆 HIGHEST SCORE LEADERBOARD</h3><div id="lbRowsEnd"></div></div>
     `;
     renderLeaderboard(document.getElementById('lbRowsEnd'));
+    syncGlobal();
     $('restart').onclick=()=>{playUiClick();location.reload()};
   }
 
