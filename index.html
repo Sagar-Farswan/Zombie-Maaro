@@ -97,6 +97,12 @@ body.mobile .keys{margin:8px 0}
   body.mobile #card h1{font-size:30px;margin:0 0 4px}
   body.mobile #leaderboard{max-height:120px}
 }
+#waveBanner{position:fixed;left:50%;top:25%;transform:translate(-50%,-50%) scale(3);opacity:0;pointer-events:none;text-align:center;white-space:nowrap;z-index:4;font-family:Impact,'Arial Black','Trebuchet MS',sans-serif;line-height:1}
+#waveBanner b{display:block;font-size:clamp(54px,11vw,130px);letter-spacing:5px;color:#fff;-webkit-text-stroke:3px #2a0006;text-shadow:0 0 18px #ff1f3d,0 0 50px #ff1f3d,0 8px 0 #7a0012}
+#waveBanner span{display:block;font-size:clamp(30px,6vw,68px);letter-spacing:10px;color:#ffd23f;text-shadow:0 5px 0 #7a3a00,0 0 30px #ff7a00}
+#waveBanner small{display:block;margin-top:10px;font-size:clamp(14px,2.4vw,26px);color:#ffb3bd;letter-spacing:2px;text-shadow:0 3px 8px #000}
+#waveBanner.show{animation:waveSlam 2.3s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes waveSlam{0%{opacity:0;transform:translate(-50%,-50%) scale(3.2)}14%{opacity:1;transform:translate(-50%,-50%) scale(.9)}20%{transform:translate(-50%,-50%) scale(1.08)}26%,82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(.85)}}
 </style>
 </head>
 <body>
@@ -129,6 +135,7 @@ body.mobile .keys{margin:8px 0}
   </div>
   <button id="pauseBtn" class="panel" style="position:fixed;right:18px;bottom:64px;pointer-events:auto;color:#eaf1ed;padding:8px 14px;font-size:12px;font-weight:900">⏸ Pause (ESC)</button>
   <div id="notice"></div>
+  <div id="waveBanner"><b></b><span>INCOMING!</span><small></small></div>
   <div id="candyBanner">SUPER!</div>
   
   <button id="mute">♪ Sound: ON</button>
@@ -428,7 +435,7 @@ const WHISTLE_DURATION=5;
 const sticks={move:{id:null,x:0,y:0},aim:{id:null,x:0,y:0,free:true}}; // Active whistle summon duration (seconds)
 let burnEffects=[],balloons=[],killTimestamps=[],lastMegaBurst=0;
 let grassCanvas=null,grassPattern=null;
-let frame=0,lastTime=0,shake=0;
+let frame=0,lastTime=0,shake=0,rumble=0; // rumble = seconds of heavy rocket shaking left
 
 function initGrassTexture(){
   if(grassCanvas)return;
@@ -943,7 +950,7 @@ function fire(){
   });
   shotSound(weapon);
   if(weapon==='Bazooka'){
-    bazookaAmmo--;shake=22;
+    bazookaAmmo--;shake=44;
     if(bazookaAmmo<=0){bazookaAmmo=0;weapon='Pistol';notify('BAZOOKA EMPTY — AUTO SWITCHED TO PISTOL')}
     updateHud();
   }
@@ -953,7 +960,7 @@ function explode(x,y){
   playBuf('rpgBoom');
   const blastRadius=560;
   const knockRadius=blastRadius+230;
-  shake=64;
+  shake=90;rumble=.9;
   const words=['SUPER!','FANTASTIC!','SWEET!','MEGA BOOM!','DIVINE!'];
   candyCelebrate(words[Math.floor(Math.random()*words.length)]);
   shockwaves.push({x,y,r:12,maxR:blastRadius,life:.82});
@@ -1035,7 +1042,19 @@ function specialAttack(dt){
     stopTheme();special=null}
 }
 
-function startWave(){wave++;spawned=0;toSpawn=Math.min(30+wave*8,165);notify(wave===DANCER_FIRST_WAVE?'WAVE '+wave+' — DANCING ZOMBIES AA GAYE! 🕺':'WAVE '+wave+' — ZOMBIE MAARO!')}
+function announceWave(){
+  const el=$('waveBanner');
+  el.querySelector('b').textContent='WAVE '+wave;
+  el.querySelector('small').textContent=wave===DANCER_FIRST_WAVE?'DANCING ZOMBIES AA GAYE! 🕺':'';
+  clearTimeout(notify.t);$('notice').style.opacity=0;$('candyBanner').classList.remove('show');
+  el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+  // war drums and a rising siren
+  [0,.22,.44].forEach(d=>tone(95,.2,'sawtooth',.2,-45,d));
+  tone(330,.8,'square',.08,420,.66);noise(.3,.14,500);
+  shake=Math.max(shake,26);
+  spawnTimer=2.2; // a short breather before the new zombies arrive
+}
+function startWave(){wave++;spawned=0;toSpawn=Math.min(30+wave*8,165);announceWave()}
 
 // right thumb: drag to aim; just touch and hold to auto-aim at the nearest zombie
 function touchAim(){
@@ -1054,6 +1073,7 @@ function touchAim(){
 function update(dt){
   if(!started||gameOver||paused)return;
   frame++;
+  if(rumble>0)rumble=Math.max(0,rumble-dt);
   player.hp=Math.min(player.max,player.hp+50*dt);
 
   let dx=(keys.d||keys.D||keys.ArrowRight?1:0)-(keys.a||keys.A||keys.ArrowLeft?1:0);
@@ -1220,7 +1240,7 @@ function update(dt){
     `;
     renderLeaderboard(document.getElementById('lbRowsEnd'));
     syncGlobal();
-    $('restart').onclick=()=>{playUiClick();location.reload()};
+    $('restart').onclick=()=>{goFullscreen();restartGame()};
   }
 
   camera.x=Math.max(0,Math.min(world.w-W,player.x-W/2));
@@ -1739,7 +1759,8 @@ function draw(){
   if(particles.length>350)particles.splice(0,particles.length-350);
   if(burnEffects.length>40)burnEffects.splice(0,burnEffects.length-40);
   ctx.clearRect(0,0,W,H);ctx.save();
-  let sx=shake?(Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0;
+  const amp=Math.max(shake,rumble*130);
+  let sx=amp?(Math.random()-.5)*amp:0,sy=amp?(Math.random()-.5)*amp:0;
   ctx.translate(-camera.x+sx,-camera.y+sy);
   initGrassTexture();
   ctx.fillStyle=grassPattern||'#1c351e';
@@ -1871,15 +1892,35 @@ canvas.addEventListener('mousedown',()=>{mouse.down=true});
 addEventListener('mouseup',()=>mouse.down=false);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 
-$('start').onclick=()=>{
-  goFullscreen();
-  saveMyProfile(nameInput?nameInput.value:'Survivor');
+function beginRun(){
   ac();started=true;playStartFanfare();
   $('overlay').style.display='none';
   document.body.classList.add('playing');
-  candyCelebrate('LET’S GO!');
-  notify('WAVE 1 — ZOMBIE MAARO!');
+  announceWave();
   updateHud();
+}
+// put everything back to how a new game starts
+function restartGame(){
+  stopClips();stopTheme();
+  Object.assign(player,{x:950,y:625,hp:player.max,face:0,angry:false});
+  zombies=[];bullets=[];drops=[];particles=[];confetti=[];shockwaves=[];texts=[];
+  burnEffects=[];balloons=[];killTimestamps=[];corpses=[];shots=[];stains=[];hexes=[];tracers=[];
+  score=0;kills=0;nextMilestone=100;wave=1;spawned=0;toSpawn=30;spawnTimer=0;
+  weapon='Pistol';lastShot=0;bazookaAmmo=0;
+  whistleCount=0;specialIndex=0;special=null;heroTurn=0;
+  dandaTimer=0;dandaAngle=0;lastMegaBurst=0;
+  shotCd=0;wordCd=0;tauntCd=4;boomCd=0;boomSnd=0;combo=0;
+  shake=0;rumble=0;keys={};releaseSticks();
+  document.querySelectorAll('.popper,.balloon').forEach(e=>e.remove());
+  camera.x=Math.max(0,Math.min(world.w-W,player.x-W/2));
+  camera.y=Math.max(0,Math.min(world.h-H,player.y-H/2));
+  gameOver=false;paused=false;
+  beginRun();
+}
+$('start').onclick=()=>{
+  goFullscreen();
+  saveMyProfile(nameInput?nameInput.value:'Survivor');
+  beginRun();
 };
 $('mute').onclick=()=>{
   soundOn=!soundOn;$('mute').textContent='♪ Sound: '+(soundOn?'ON':'OFF');
