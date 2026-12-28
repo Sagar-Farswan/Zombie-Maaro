@@ -103,6 +103,13 @@ body.mobile .keys{margin:8px 0}
 #waveBanner small{display:block;margin-top:10px;font-size:clamp(14px,2.4vw,26px);color:#ffb3bd;letter-spacing:2px;text-shadow:0 3px 8px #000}
 #waveBanner.show{animation:waveSlam 2.3s cubic-bezier(.2,.8,.3,1) forwards}
 @keyframes waveSlam{0%{opacity:0;transform:translate(-50%,-50%) scale(3.2)}14%{opacity:1;transform:translate(-50%,-50%) scale(.9)}20%{transform:translate(-50%,-50%) scale(1.08)}26%,82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(.85)}}
+#waverow{display:flex;justify-content:space-between;font-size:10px;margin-top:5px}
+#wavebar{height:6px;background:#0008;border-radius:4px;overflow:hidden;margin:2px 0 5px}
+#wavefill{height:100%;width:0;background:linear-gradient(90deg,#4cc9f0,#b8f27a);transition:width .2s}
+#whistleRow{display:flex;align-items:center;gap:8px;margin-bottom:4px}#whistleRow .wi{width:40px;height:30px}#whistleState{font-size:24px}
+body.mobile #btnWhistle{width:76px;height:76px}#btnWhistle .wi{width:48px;height:36px;display:block;margin:auto}
+#btnWhistle b{font-size:15px!important}
+#lbRows,#lbRowsEnd{max-height:240px;overflow-y:auto;touch-action:pan-y}
 </style>
 </head>
 <body>
@@ -111,12 +118,14 @@ body.mobile .keys{margin:8px 0}
   <div class="stick" id="stickMove"><i></i></div>
   <div class="stick" id="stickAim"><i></i></div>
 </div>
-<button id="btnWhistle" aria-label="Whistle">📣<b id="whistleCount">0</b></button>
+<button id="btnWhistle" aria-label="Whistle"><svg class="wi" viewBox="0 0 64 48" aria-hidden="true"><path d="M22 8H60V22L41 24A18 18 0 1 1 22 8Z" fill="#ffd166" stroke="#5a3a00" stroke-width="3" stroke-linejoin="round"/><circle cx="23" cy="29" r="7" fill="#5a3a00"/><path d="M26 6L22 1M36 5V0M46 6L50 1" stroke="#fff3b0" stroke-width="3" stroke-linecap="round"/></svg><b id="whistleCount">0</b></button>
 <div id="hud">
   <div id="top" class="panel">
     <div id="brand">ZOMBIE MAARO</div>
     <div id="healthrow"><span>HEALTH</span><b id="healthtxt">2000 / 2000</b></div>
     <div id="healthbar"><div id="healthfill"></div></div>
+    <div id="waverow"><span>WAVE PROGRESS</span><b id="wavepct">0%</b></div>
+    <div id="wavebar"><div id="wavefill"></div></div>
     <div id="stats">
       <span>WAVE <b id="wave">1</b></span>
       <span>SCORE <b id="score">0</b></span>
@@ -130,7 +139,7 @@ body.mobile .keys{margin:8px 0}
     <small id="ammo">∞ AMMO</small>
   </div>
   <div id="special" class="panel">
-    WHISTLE: <b id="whistleState">0</b><br>
+    <div id="whistleRow"><svg class="wi" viewBox="0 0 64 48" aria-hidden="true"><path d="M22 8H60V22L41 24A18 18 0 1 1 22 8Z" fill="#ffd166" stroke="#5a3a00" stroke-width="3" stroke-linejoin="round"/><circle cx="23" cy="29" r="7" fill="#5a3a00"/><path d="M26 6L22 1M36 5V0M46 6L50 1" stroke="#fff3b0" stroke-width="3" stroke-linecap="round"/></svg><b id="whistleState">0/5</b></div>
     DANDA: <b id="dandaState">0.0s</b>
   </div>
   <button id="pauseBtn" class="panel" style="position:fixed;right:18px;bottom:64px;pointer-events:auto;color:#eaf1ed;padding:8px 14px;font-size:12px;font-weight:900">⏸ Pause (ESC)</button>
@@ -162,7 +171,7 @@ body.mobile .keys{margin:8px 0}
       <span>SPACE / CLICK · FIRE</span>
       <span>E · WHISTLE</span>
     </div>
-    <div class="keys mobile-only"><span>LEFT THUMB · MOVE</span><span>RIGHT THUMB · AIM + FIRE</span><span>📣 · WHISTLE</span></div>
+    <div class="keys mobile-only"><span>LEFT THUMB · MOVE</span><span>RIGHT THUMB · AIM + FIRE</span><span>WHISTLE BUTTON · SUMMON</span></div>
     <button id="start">START GAME</button>
     <div id="leaderboard">
       <h3>🏆 HIGHEST SCORE LEADERBOARD</h3>
@@ -201,6 +210,10 @@ function resize(){
 addEventListener('resize',resize);resize();
 
 const img={};
+const CUT={};for(const [k,u] of Object.entries({Pistol:'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22360%22%20height%3D%22240%22%20viewBox%3D%220%200%20120%2080%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23c3ccd4%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%234b555f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2312161b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff0a8%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23e0a82e%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237a4c08%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22w%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e59a50%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%2394501f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233f1d09%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%20stroke%3D%22%2307090b%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2034H62L52%2076H24Z%22%20fill%3D%22url%28%23w%29%22/%3E%3Cpath%20d%3D%22M58%2036q20%204%208%2022H54%22%20fill%3D%22none%22%20stroke-width%3D%224%22/%3E%3Crect%20x%3D%2214%22%20y%3D%2230%22%20width%3D%2286%22%20height%3D%2212%22%20fill%3D%22url%28%23m%29%22/%3E%3Cpath%20d%3D%22M12%2010H110V31H12Z%22%20fill%3D%22url%28%23g%29%22/%3E%3Cpath%20d%3D%22M16%2010V4h8v6M100%2010V5h6v5%22%20fill%3D%22url%28%23m%29%22/%3E%3Cpath%20d%3D%22M22%2014v13M30%2014v13M38%2014v13M60%2016h24v8H60Z%22%20fill%3D%22%233a2a08%22/%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2256%22%20r%3D%226%22%20fill%3D%22url%28%23g%29%22/%3E%3C/g%3E%3C/svg%3E',SMG:'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22480%22%20height%3D%22270%22%20viewBox%3D%220%200%20160%2090%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23c3ccd4%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%234b555f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2312161b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff0a8%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23e0a82e%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237a4c08%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22w%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e59a50%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%2394501f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233f1d09%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%20stroke%3D%22%2307090b%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2024H34V32H14V54H4Z%22%20fill%3D%22url%28%23m%29%22/%3E%3Cpath%20d%3D%22M52%2046H70L64%2076H48Z%22%20fill%3D%22url%28%23m%29%22/%3E%3Cpath%20d%3D%22M84%2046H102L112%2086H94Z%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%2228%22%20y%3D%2220%22%20width%3D%2296%22%20height%3D%2228%22%20rx%3D%225%22%20fill%3D%22url%28%23m%29%22/%3E%3Crect%20x%3D%22124%22%20y%3D%2227%22%20width%3D%2230%22%20height%3D%2211%22%20fill%3D%22url%28%23m%29%22/%3E%3Cpath%20d%3D%22M140%2024h14v17h-14z%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%2254%22%20y%3D%227%22%20width%3D%2244%22%20height%3D%2213%22%20rx%3D%226%22%20fill%3D%22url%28%23m%29%22/%3E%3Cpath%20d%3D%22M38%2034H114%22%20stroke%3D%22%2335e0ff%22%20stroke-width%3D%224%22/%3E%3Ccircle%20cx%3D%2293%22%20cy%3D%2213%22%20r%3D%224%22%20fill%3D%22%23ff3b3b%22/%3E%3C/g%3E%3C/svg%3E',Shotgun:'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22660%22%20height%3D%22210%22%20viewBox%3D%220%200%20220%2070%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23c3ccd4%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%234b555f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2312161b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff0a8%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23e0a82e%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237a4c08%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22w%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e59a50%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%2394501f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233f1d09%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%20stroke%3D%22%2307090b%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2034L52%2020H70V42L52%2042L12%2062H4Z%22%20fill%3D%22url%28%23w%29%22/%3E%3Crect%20x%3D%2262%22%20y%3D%2218%22%20width%3D%2254%22%20height%3D%2226%22%20rx%3D%224%22%20fill%3D%22url%28%23m%29%22/%3E%3Crect%20x%3D%22114%22%20y%3D%2218%22%20width%3D%22100%22%20height%3D%2211%22%20fill%3D%22url%28%23m%29%22/%3E%3Crect%20x%3D%22114%22%20y%3D%2231%22%20width%3D%2280%22%20height%3D%229%22%20fill%3D%22url%28%23m%29%22/%3E%3Crect%20x%3D%22128%22%20y%3D%2229%22%20width%3D%2246%22%20height%3D%2218%22%20rx%3D%226%22%20fill%3D%22url%28%23w%29%22/%3E%3Cpath%20d%3D%22M140%2030v16M150%2030v16M160%2030v16%22%20/%3E%3Cpath%20d%3D%22M78%2044q2%2018%2024%208V44%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M68%2025h40M68%2036h40%22%20stroke%3D%22%23e0a82e%22%20stroke-width%3D%223%22/%3E%3Cpath%20d%3D%22M204%2016h12v15h-12z%22%20fill%3D%22%23ff5a2a%22/%3E%3C/g%3E%3C/svg%3E',Bow:'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22420%22%20viewBox%3D%220%200%2080%20140%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23c3ccd4%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%234b555f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2312161b%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff0a8%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23e0a82e%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237a4c08%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22w%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e59a50%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%2394501f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233f1d09%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%20stroke%3D%22%2307090b%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M18%206Q34%2012%2048%2034Q72%2070%2048%20106Q34%20128%2018%20134Q34%20108%2042%2090Q50%2070%2042%2050Q34%2032%2018%206Z%22%20fill%3D%22url%28%23w%29%22/%3E%3Cpath%20d%3D%22M19%207L14%2070L19%20133%22%20fill%3D%22none%22%20stroke%3D%22%23dffcff%22%20stroke-width%3D%222%22/%3E%3Cpath%20d%3D%22M40%2056h16v28H40z%22%20fill%3D%22url%28%23g%29%22/%3E%3Cpath%20d%3D%22M6%2070H68%22%20stroke%3D%22%23cfd8dc%22%20stroke-width%3D%224%22/%3E%3Cpath%20d%3D%22M62%2061L79%2070L62%2079Z%22%20fill%3D%22%2335e0ff%22/%3E%3Cpath%20d%3D%22M4%2062l12%208-12%208z%22%20fill%3D%22%23ff3b5c%22/%3E%3C/g%3E%3C/svg%3E'})){CUT[k]=new Image();CUT[k].src=u}
+const DROP_ART={Pistol:[92,61,'#ffd166'],SMG:[104,58,'#35e0ff'],Shotgun:[134,43,'#ff7a3a'],Bow:[46,80,'#7dffb0']};
+const HELD_ART={Pistol:[18,50,33,'#ffd166'],SMG:[8,78,44,'#35e0ff'],Shotgun:[2,108,34,'#ff7a3a'],Bow:[16,36,63,'#7dffb0'],Bazooka:[-18,108,40,'#ff4d4d']};
+const rpgCut=new Image();rpgCut.src='data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22600%22%20height%3D%22220%22%20viewBox%3D%220%200%20300%20110%22%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%22m%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%239aa3a8%22/%3E%3Cstop%20offset%3D%22.4%22%20stop-color%3D%22%234a5257%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2315191c%22/%3E%3C/linearGradient%3E%0A%3ClinearGradient%20id%3D%22w%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e09a4e%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%2397511f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2346210b%22/%3E%3C/linearGradient%3E%0A%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23b9c46a%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%2366732f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23252c10%22/%3E%3C/linearGradient%3E%3C/defs%3E%0A%3Cg%20stroke%3D%22%230b0d0e%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cpath%20d%3D%22M4%2028L20%2034L34%2044V60L20%2070L4%2076Q12%2052%204%2028Z%22%20fill%3D%22url%28%23m%29%22/%3E%0A%3Crect%20x%3D%2232%22%20y%3D%2243%22%20width%3D%22164%22%20height%3D%2218%22%20rx%3D%223%22%20fill%3D%22url%28%23m%29%22/%3E%0A%3Crect%20x%3D%2256%22%20y%3D%2239%22%20width%3D%2262%22%20height%3D%2226%22%20rx%3D%228%22%20fill%3D%22url%28%23w%29%22/%3E%0A%3Cpath%20d%3D%22M126%2061h17l-7%2033q-9%204-17%200zM164%2061h15l-3%2026h-14z%22%20fill%3D%22url%28%23w%29%22/%3E%0A%3Cpath%20d%3D%22M143%2061q14%204%209%2018%22%20fill%3D%22none%22/%3E%0A%3Cpath%20d%3D%22M92%2039V26h8v13M176%2043V27h7v16%22%20fill%3D%22url%28%23m%29%22/%3E%0A%3Crect%20x%3D%22194%22%20y%3D%2245%22%20width%3D%2224%22%20height%3D%2214%22%20fill%3D%22url%28%23m%29%22/%3E%0A%3Cpath%20d%3D%22M214%2045L238%2029H258L296%2050V54L258%2075H238L214%2059Z%22%20fill%3D%22url%28%23g%29%22/%3E%3C/g%3E%0A%3Cpath%20d%3D%22M68%2041v22M108%2041v22%22%20stroke%3D%22%232b1406%22%20stroke-width%3D%223%22/%3E%0A%3Cpath%20d%3D%22M250%2030v44%22%20stroke%3D%22%23e8c547%22%20stroke-width%3D%225%22/%3E%0A%3Cpath%20d%3D%22M222%2045L240%2034H256L280%2047M40%2047H52M122%2047H190%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.5%22%20stroke-width%3D%222.5%22%20fill%3D%22none%22/%3E%3C/svg%3E';
 ['pistol_ref','smg_ref','shotgun_ref','bazooka_ref','bow_ref'].forEach(n=>{
   img[n]=new Image();
   img[n].src='assets/'+n+'.webp';
@@ -271,12 +284,27 @@ function playClip(clip,fallback,vol=1){
 // --- LEADERBOARD (One player per computer, highest score only) ---
 const LB_KEY='zombie_maaro_leaderboard_v2';
 const PLAYER_KEY='zombie_maaro_player_id_v2';
+const LB_SHOW=200; // how many names the leaderboard shows
+const HIDE_NAMES=[]; // names to hide, e.g. ['test','abc']
+const nameKey=n=>String(n).replace(/\s+/g,' ').trim().toLowerCase();
+function cleanBoard(list){
+  const seen=new Set(HIDE_NAMES.map(nameKey));
+  return [...list].sort((a,b)=>b.score-a.score).filter(e=>{const k=nameKey(e.name);if(seen.has(k))return false;seen.add(k);return true}).slice(0,LB_SHOW);
+}
 function getLeaderboard(){try{return JSON.parse(localStorage.getItem(LB_KEY)||'[]')}catch(e){return []}}
 function getMyProfile(){try{return JSON.parse(localStorage.getItem(PLAYER_KEY)||'null')}catch(e){return null}}
 function saveMyProfile(name){
   let clean=(name||'').trim().slice(0,20)||'Survivor';
   let existing=getMyProfile();
-  if(existing)return existing;
+  if(existing){
+    const next=(name||'').trim().slice(0,20);
+    if(next&&next!==existing.name){
+      existing.name=next; // same id, uid and best score: a rename, not a new player
+      localStorage.setItem(PLAYER_KEY,JSON.stringify(existing));
+      localStorage.setItem(LB_KEY,JSON.stringify(getLeaderboard().map(e=>e.id===existing.id?{...e,name:next}:e)));
+    }
+    return existing;
+  }
   let profile={id:'local_player',name:clean,best:0};
   localStorage.setItem(PLAYER_KEY,JSON.stringify(profile));
   return profile;
@@ -289,7 +317,7 @@ function recordHighScore(newScore){
   let lb=getLeaderboard().filter(e=>e.id!==profile.id);
   lb.push({id:profile.id,name:profile.name,score:profile.best});
   lb.sort((a,b)=>b.score-a.score);
-  localStorage.setItem(LB_KEY,JSON.stringify(lb.slice(0,10)));
+  localStorage.setItem(LB_KEY,JSON.stringify(lb.slice(0,LB_SHOW)));
   return isNewBest;
 }
 // --- ONLINE LEADERBOARD (Firebase Realtime Database) ---
@@ -303,7 +331,7 @@ async function syncGlobal(){
       // the database rejects a score that is not higher than the saved one, which is fine
       await fetch(DB_URL+'/scores/'+p.uid+'.json',{method:'PUT',body:JSON.stringify({name:String(p.name).slice(0,20),score:p.best})});
     }
-    const r=await fetch(DB_URL+'/scores.json?orderBy="score"&limitToLast=10',{cache:'no-store'});
+    const r=await fetch(DB_URL+'/scores.json?orderBy="score"&limitToLast=600',{cache:'no-store'});
     if(!r.ok)throw new Error(r.status);
     const data=await r.json();
     globalTop=Object.entries(data||{}).map(([id,e])=>({id,name:String(e.name),score:Number(e.score)||0})).sort((a,b)=>b.score-a.score);
@@ -315,7 +343,8 @@ function renderLeaderboard(container){
   const el=container||document.getElementById('lbRows');
   if(!el)return;
   lbBox=el;
-  const lb=globalTop||getLeaderboard();
+  const me=getMyProfile();
+  const lb=cleanBoard((globalTop||getLeaderboard()).map(e=>me&&(e.id===me.uid||e.id===me.id)?{...e,name:me.name}:e));
   const note=lbFailed?'<div class="lb-row" style="justify-content:center;color:#7e9489">Offline: online scores not loaded</div>':'';
   if(!lb.length){el.innerHTML='<div class="lb-row" style="justify-content:center;color:#7e9489">No scores yet — be the first!</div>'+note;return;}
   el.innerHTML=lb.map((e,i)=>`<div class="lb-row"><span>#${i+1} ${e.name.replace(/[<>&"']/g,'')}</span><b>${e.score}</b></div>`).join('')+note;
@@ -324,7 +353,7 @@ renderLeaderboard();
 syncGlobal();
 const savedProfile=getMyProfile();
 const nameInput=document.getElementById('playerNameInput');
-if(savedProfile&&nameInput){nameInput.value=savedProfile.name;nameInput.disabled=true;nameInput.title='One player per computer is already logged in'}
+if(savedProfile&&nameInput){nameInput.value=savedProfile.name;nameInput.title='Edit to change your name; your score stays'}
 
 // --- AUDIO ENGINE ---
 let soundOn=true,audioCtx=null,started=false,gameOver=false,paused=false;
@@ -424,13 +453,13 @@ let zombies=[],bullets=[],drops=[],particles=[],confetti=[],shockwaves=[],texts=
 let score=0,kills=0,nextMilestone=100,wave=1,spawned=0,toSpawn=30,spawnTimer=0;
 let weapon='Pistol',lastShot=0,bazookaAmmo=0;
 let whistleCount=0,specialIndex=0,special=null;
-let dandaTimer=0,dandaAngle=0;
+let dandaTimer=0,dandaAngle=0,dandaVoice=null,waveKills=0,waveShown=0;
 const DANDA_LENGTH=460; // Massive spiked danda
 const WHISTLE_BURN_RADIUS=470; // Larger instant-burn radius
 const MAX_ALIVE_ZOMBIES=150; // Hard cap: max enemies alive at once
-const MAX_DANDA_TIME=500; // Max stacked danda duration (seconds)
-const MAX_BAZOOKA_AMMO=50; // Max RPG/bazooka ammo
-const MAX_WHISTLES=45; // Max whistles carried
+const MAX_DANDA_TIME=10; // Max stacked danda duration (seconds)
+const MAX_BAZOOKA_AMMO=15; // Max RPG/bazooka ammo
+const MAX_WHISTLES=5; // Max whistles carried
 const WHISTLE_DURATION=5;
 const sticks={move:{id:null,x:0,y:0},aim:{id:null,x:0,y:0,free:true}}; // Active whistle summon duration (seconds)
 let burnEffects=[],balloons=[],killTimestamps=[],lastMegaBurst=0;
@@ -514,7 +543,7 @@ function addCorpse(z,mode,from){
 }
 function powerKill(z,name){
   const p=POWERS[name];
-  if(!zombies.includes(z))return;
+  if(!zombies.includes(z)||z.type.armored)return;
   addCorpse(z,p.death,special||player);combo++;
   if(wordCd<=0){wordCd=.22;texts.push({x:z.x,y:z.y-34,t:rnd(p.words),life:1.1})}
   if(p.death==='ash')burnEffects.push({x:z.x,y:z.y,r:z.r+18,life:.75});
@@ -644,7 +673,17 @@ const CHARACTERS=Object.keys(HEROES);
 let theme=null,themeTimer=null,heroTurn=0;
 // whistle order: edit this list to change it (Gully ka Babbar Sher appears twice per cycle)
 const HERO_ORDER=["Mitron-Man", "Fact Bhai", "Selmon Bhai", "SRK", "Gully ka Babbar Sher", "Bawla Billa", "Gali ka Gunda", "Maika Lal Jai Kisan", "Beast", "Dholakpur Don", "Bully Maguire", "Nilla Mon", "Billa", "Chin-a-saurus Rex", "John Wick", "Shaktimaan", "Underground Bhai", "Gully ka Babbar Sher"];
-function nextHero(){return HERO_ORDER[heroTurn++%HERO_ORDER.length]}
+// every character comes once per series, in a new random order each time
+let heroBag=[],lastHero='';
+function nextHero(){
+  if(!heroBag.length){
+    heroBag=[...CHARACTERS];
+    for(let i=heroBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[heroBag[i],heroBag[j]]=[heroBag[j],heroBag[i]]}
+    // the new series must not open with the character who just closed the last one
+    if(heroBag[heroBag.length-1]===lastHero)heroBag.unshift(heroBag.pop());
+  }
+  return lastHero=heroBag.pop();
+}
 function stopTheme(){
   clearInterval(themeTimer);themeTimer=null;
   stopSrc(theme);theme=null;
@@ -732,7 +771,10 @@ function updateHud(){
   const hp=(player.hp/2000*100).toFixed(1)+'%';if(hudLast.fill!==hp){hudLast.fill=hp;$('healthfill').style.width=hp}
   setHud('wave',wave);setHud('score',score);setHud('kills',kills);setHud('zcount',zombies.length);
   setHud('weaponname',weapon);setHud('ammo',weapon==='Bazooka'?bazookaAmmo+' ROUNDS':'∞ AMMO');
-  setHud('whistleState',whistleCount>0?`x${whistleCount} READY`:'0');
+  setHud('whistleState',`${whistleCount}/${MAX_WHISTLES}`);
+  const part=spawned/toSpawn*(waveKills+zombies.length?waveKills/(waveKills+zombies.length):0);
+  waveShown=Math.max(waveShown,Math.min(1,part));
+  const wp=Math.floor(waveShown*100)+'%';if(hudLast.wp!==wp){hudLast.wp=wp;$('wavefill').style.width=wp;$('wavepct').textContent=wp}
   setHud('dandaState',dandaTimer>0?`${dandaTimer.toFixed(1)}s`:'0.0s');
   if(MOBILE){const n=String(whistleCount);if(hudLast.w!==n){hudLast.w=n;$('whistleCount').textContent=n;$('btnWhistle').classList.toggle('ready',whistleCount>0)}}
 }
@@ -810,11 +852,18 @@ function spawnMonster(x,y){
   return false;
 }
 
+const ironType={name:'Iron',hp:900,color:'#59646e',edge:'#e3edf3',damage:400,speed:92,armored:true};
+const IRON_FIRST_WAVE=16;
 function spawnZombie(){
   if(zombies.length>=MAX_ALIVE_ZOMBIES)return;
   let side=Math.floor(Math.random()*4);
   let x=side===0?35:side===1?world.w-35:Math.random()*world.w;
   let y=side===2?35:side===3?world.h-35:Math.random()*world.h;
+  if(wave>=IRON_FIRST_WAVE&&spawned%12===7){
+    const hp=Math.round(ironType.hp*getWaveHpMult()),n=Math.min(4,1+Math.floor((wave-IRON_FIRST_WAVE)/4));
+    for(let i=0;i<n&&zombies.length<MAX_ALIVE_ZOMBIES;i++)zombies.push({x:Math.max(40,Math.min(world.w-40,x+i*60)),y,r:33,hp,max:hp,type:ironType,hit:0,phase:i,atkTimer:0,dashCd:999,dashTimer:0,dandaHitsLeft:1,dandaCd:0});
+    notify('IRON ZOMBIE! SIRF GOLI SE MARENGE 🔫');return;
+  }
   if(wave>=DANCER_FIRST_WAVE&&spawned%DANCER_EVERY===3){spawnDancers(x,y);return}
   if(spawnMonster(x,y))return;
   const hpMult=getWaveHpMult();
@@ -879,7 +928,7 @@ function spawnBloodSplash(x,y,count=24,scale=1.7){
 
 function killZombie(z,burned=false){
   let idx=zombies.indexOf(z);if(idx>-1)zombies.splice(idx,1);
-  kills++;score+=Math.round(100+z.type.hp*.8);
+  kills++;waveKills++;score+=Math.round(100+z.type.hp*.8);
   spawnBloodSplash(z.x,z.y,burned?5:12,burned?1.4:1.6);
   if(!burned&&texts.length<30)texts.push({x:z.x,y:z.y-25,t:'+'+(100+z.type.hp*.8),life:.75});
 
@@ -919,7 +968,7 @@ function killZombie(z,burned=false){
     else{if(Math.random()<commonMult)spawnDrop(z.x,z.y,'Pistol')}
   }
   // After wave 15: reduce BOTH Danda and Whistle drop rates by 80%
-  const whistleRate=wave>15?0.0144:wave>10?0.0288:wave>5?0.072:0.144;
+  const whistleRate=wave>=15?0.00144:wave>=12?0.0144:wave>10?0.0288:wave>5?0.072:0.144;
   const dandaRate=wave>15?0.012:0.06;
   if(z.type.name==='Brown'||z.type.name==='Red'||z.type.apex||z.type.dancer||z.type.boss){
     if(Math.random()<whistleRate)spawnDrop(z.x+14,z.y+14,'Whistle');
@@ -1012,6 +1061,7 @@ function specialAttack(dt){
   const power=POWERS[special.name];
   if(special.name==='Bully Maguire'){
     for(const z of [...zombies]){
+      if(z.type.armored)continue;
       const d=Math.hypot(z.x-special.x,z.y-special.y);
       if(d<WHISTLE_BURN_RADIUS)powerKill(z,special.name);
       else if(d<FAR_RANGE){z.web=4;z.speedMult=.02}
@@ -1019,6 +1069,7 @@ function specialAttack(dt){
   }else{
     const targets=[];
     for(const z of [...zombies]){
+      if(z.type.armored)continue;
       const dx=player.x-z.x,dy=player.y-z.y,dp=Math.hypot(dx,dy)||1;
       if(dp<KILL_ZONE||Math.hypot(z.x-special.x,z.y-special.y)<120){powerKill(z,special.name);continue}
       if(dp<FAR_RANGE){
@@ -1054,7 +1105,7 @@ function announceWave(){
   shake=Math.max(shake,26);
   spawnTimer=2.2; // a short breather before the new zombies arrive
 }
-function startWave(){wave++;spawned=0;toSpawn=Math.min(30+wave*8,165);announceWave()}
+function startWave(){wave++;spawned=0;waveKills=0;waveShown=0;toSpawn=Math.min(30+wave*8,165);announceWave();}
 
 // right thumb: drag to aim; just touch and hold to auto-aim at the nearest zombie
 function touchAim(){
@@ -1080,6 +1131,7 @@ function update(dt){
   let dy=(keys.s||keys.S||keys.ArrowDown?1:0)-(keys.w||keys.W||keys.ArrowUp?1:0);
   if(MOBILE&&sticks.move.id!==null&&Math.hypot(sticks.move.x,sticks.move.y)>.18){dx=sticks.move.x;dy=sticks.move.y}
   let m=Math.hypot(dx,dy)||1;
+  player.speed=280+Math.min(70,Math.max(0,wave-15)*7); // +7 per wave, max 350
   player.x=Math.max(38,Math.min(world.w-38,player.x+dx/m*player.speed*dt));
   player.y=Math.max(38,Math.min(world.h-38,player.y+dy/m*player.speed*dt));
   if(MOBILE)touchAim();
@@ -1094,6 +1146,7 @@ function update(dt){
       if(dist<DANDA_LENGTH+z.r){
         let cos=Math.cos(dandaAngle),sin=Math.sin(dandaAngle),proj=dxz*cos+dyz*sin;
         if(proj>0&&proj<=DANDA_LENGTH&&Math.abs(-dxz*sin+dyz*cos)<z.r+34&&(!z.dandaCd||z.dandaCd<=0)){
+          if(z.type.armored){z.dandaCd=1;texts.push({x:z.x,y:z.y-z.r-10,t:'CLANG! ONLY BULLETS',life:.7});continue}
           shake=Math.max(shake,18);
           z.dandaCd=0.28;
           z.dandaHitsLeft=(z.dandaHitsLeft||1)-1;
@@ -1185,15 +1238,17 @@ function update(dt){
     const touchesBox=Math.abs(player.x-d.x)<=(boxW/2+pad)&&Math.abs(player.y-d.y)<=(boxH/2+pad);
     if(touchesBox){
       if(d.kind==='Whistle'){
-        if(whistleCount<MAX_WHISTLES){whistleCount++;notify(`WHISTLE x${whistleCount}/${MAX_WHISTLES} — ${MOBILE?'TAP 📣':'PRESS E'}`)}
+        if(whistleCount<MAX_WHISTLES){whistleCount++;notify(`WHISTLE x${whistleCount}/${MAX_WHISTLES} — ${MOBILE?'TAP WHISTLE':'PRESS E'}`)}
         else{notify(`WHISTLE MAX (${MAX_WHISTLES})`)}
         drops.splice(drops.indexOf(d),1);updateHud();
       }else if(d.kind==='Danda'){
         playUiClick();
+        const hadDanda=dandaTimer>0;
         dandaTimer=Math.min(MAX_DANDA_TIME,dandaTimer+10);
         player.angry=true;shake=Math.max(shake,20);
         notify(`MEGA DANDA (${dandaTimer.toFixed(1)}/${MAX_DANDA_TIME}s)!`);
-        if(playBuf('danda'))lastBonk=performance.now()+2500;else playDandaSpinSound();
+        if(!hadDanda&&(!dandaVoice||!liveClips.has(dandaVoice)))dandaVoice=playBuf('danda');
+        if(!hadDanda){if(dandaVoice)lastBonk=performance.now()+2500;else playDandaSpinSound()}
         drops.splice(drops.indexOf(d),1);updateHud();
       }else if(d.kind==='Bazooka'){
         playUiClick();
@@ -1236,10 +1291,17 @@ function update(dt){
       <p style="font-size:17px">Score: <b style="color:#b8f27a">${score}</b> · Zombie Kills: <b style="color:#ffd166">${kills}</b> · Wave: <b>${wave}</b></p>
       <p style="font-weight:900;color:#ffd166;letter-spacing:1px">Cooked by Sagar Farswan</p>
       <button id="restart">PLAY AGAIN</button>
+      <div style="display:flex;gap:8px;justify-content:center;margin:12px 0"><input id="renameInput" type="text" maxlength="20" aria-label="Your name"><button id="renameBtn">Change name</button></div>
       <div id="leaderboard"><h3>🏆 HIGHEST SCORE LEADERBOARD</h3><div id="lbRowsEnd"></div></div>
     `;
     renderLeaderboard(document.getElementById('lbRowsEnd'));
     syncGlobal();
+    const box=$('renameInput');box.value=(getMyProfile()||{}).name||'';
+    box.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('renameBtn').click()};
+    $('renameBtn').onclick=()=>{
+      box.value=saveMyProfile(box.value).name;$('renameBtn').textContent='Name saved';
+      renderLeaderboard($('lbRowsEnd'));syncGlobal();
+    };
     $('restart').onclick=()=>{goFullscreen();restartGame()};
   }
 
@@ -1465,41 +1527,23 @@ function drawZombie(z){
   const ab=tier>=1?bucket(frame*.22+z.phase,12):0;
   blit(z.x,z.y+bob,'z|'+z.type.name+'|'+z.type.color+'|'+tier+'|'+r+'|'+ab,Math.ceil(tier?r*1.6+14:isApex?r+20:r*1.2+6),()=>paintZombie({type:z.type,r,hit:0},ab*Math.PI/6),k);
   if(z.hit>0){ctx.strokeStyle='#fff';ctx.lineWidth=isApex?4:3;ctx.beginPath();ctx.arc(z.x,z.y+bob,z.r,0,Math.PI*2);ctx.stroke()}
+  if(z.type.armored){ctx.strokeStyle='#cfe4f2';ctx.lineWidth=7;ctx.setLineDash([16,8]);ctx.beginPath();ctx.arc(z.x,z.y+bob,z.r+9,0,7);ctx.stroke();ctx.setLineDash([]);emoji('🛡️',z.x,z.y-z.r-20,28)}
   if(z.web)drawWebLines(z,9);
 }
 
 function drawHeldWeapon(kind){
+  const a=HELD_ART[kind],pic=kind==='Bazooka'?rpgCut:CUT[kind];
+  if(!a||!pic||!pic.complete)return;
+  const [x,w,h,col]=a;
   ctx.save();
-  if(kind==='Pistol'){
-    ctx.fillStyle='#1c2126';ctx.fillRect(20,-8,32,12);
-    ctx.fillStyle='#788591';ctx.fillRect(22,-7,28,5);
-    ctx.fillStyle='#111417';ctx.fillRect(22,3,10,16);
-    ctx.fillStyle='#cfd8dc';ctx.fillRect(48,-6,6,3); // front sight
-    ctx.fillStyle='#ffd166';ctx.fillRect(46,-2,5,4); // ejection port
-  }else if(kind==='SMG'){
-    ctx.fillStyle='#171c22';ctx.fillRect(16,-9,44,14);
-    ctx.fillStyle='#4f5d6b';ctx.fillRect(20,-14,16,5);
-    ctx.fillStyle='#0e1215';ctx.fillRect(34,5,8,20); // extended mag
-    ctx.fillStyle='#ff9f1c';ctx.fillRect(58,-6,5,5); // muzzle brake
-  }else if(kind==='Shotgun'){
-    ctx.fillStyle='#6e4020';ctx.fillRect(10,-3,18,12); // wood stock
-    ctx.fillStyle='#1d2228';ctx.fillRect(26,-8,42,10); // heavy barrel
-    ctx.fillStyle='#505a64';ctx.fillRect(28,-6,36,4); // rib
-    ctx.fillStyle='#8d552e';ctx.fillRect(36,2,15,6); // pump grip
-    ctx.fillStyle='#ff4d2e';ctx.fillRect(66,-7,4,8); // blazing muzzle tip
-  }else if(kind==='Bow'){
-    ctx.strokeStyle='#a46832';ctx.lineWidth=6;
-    ctx.beginPath();ctx.arc(28,0,26,-1.28,1.28);ctx.stroke();
-    ctx.strokeStyle='#eef4f0';ctx.lineWidth=2.2;
-    ctx.beginPath();ctx.moveTo(36,-25);ctx.lineTo(36,25);ctx.stroke();
-    ctx.fillStyle='#cfd8dc';ctx.fillRect(24,-2,28,4);
-  }else{
-    ctx.fillStyle='#151214';ctx.fillRect(12,-14,56,28);
-    ctx.fillStyle='#6e0d16';ctx.fillRect(18,-11,44,10);
-    ctx.fillStyle='#090708';ctx.fillRect(8,-15,10,30);
-    ctx.fillStyle='#b51222';
-    ctx.beginPath();ctx.arc(34,8,5,0,Math.PI*2);ctx.arc(48,-6,4,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#ff2a2a';ctx.beginPath();ctx.moveTo(68,-14);ctx.lineTo(88,0);ctx.lineTo(68,14);ctx.closePath();ctx.fill();
+  if(Math.cos(player.face)<0)ctx.scale(1,-1); // keep the gun upright when aiming left
+  const since=performance.now()-lastShot,kick=since<90?-6*(1-since/90):0;
+  ctx.shadowColor=col;ctx.shadowBlur=12;
+  ctx.drawImage(pic,x+kick,-h/2,w,h);
+  if(since<60&&kind!=='Bow'){
+    ctx.translate(x+w+kick,kind==='Bazooka'?0:-h*.18);ctx.fillStyle='#fff3a1';ctx.shadowBlur=22;ctx.beginPath();
+    for(let i=0;i<12;i++){const q=i*Math.PI/6,r=i%2?5:(i?13:28);ctx.lineTo(Math.cos(q)*r,Math.sin(q)*r)}
+    ctx.fill();
   }
   ctx.restore();
 }
@@ -1553,27 +1597,19 @@ function drawDrop(d){
   const w=isDanda?156:(isWhistle||isBazooka)?96:isBigGun?82:62;
   const h=isDanda?68:(isWhistle||isBazooka)?76:isBigGun?64:48;
   ctx.save();ctx.translate(d.x,d.y+Math.sin(d.spin)*3.5);
-  if(isDanda){
-    const aura=ctx.createRadialGradient(0,0,12,0,0,104);
-    aura.addColorStop(0,'rgba(255,215,90,.42)');
-    aura.addColorStop(.55,'rgba(225,40,60,.18)');
-    aura.addColorStop(1,'rgba(255,215,90,0)');
-    ctx.fillStyle=aura;ctx.beginPath();ctx.arc(0,0,104,0,Math.PI*2);ctx.fill();
-  }else if(isBazooka){
-    const aura=ctx.createRadialGradient(0,0,10,0,0,82);
-    aura.addColorStop(0,'rgba(175,12,26,.58)');
-    aura.addColorStop(.55,'rgba(32,6,10,.36)');
-    aura.addColorStop(1,'rgba(175,12,26,0)');
-    ctx.fillStyle=aura;ctx.beginPath();ctx.arc(0,0,82,0,Math.PI*2);ctx.fill();
-  }else if(isWhistle){
-    const aura=ctx.createRadialGradient(0,0,8,0,0,66);
-    aura.addColorStop(0,'rgba(255,235,120,.34)');
-    aura.addColorStop(1,'rgba(255,235,120,0)');
-    ctx.fillStyle=aura;ctx.beginPath();ctx.arc(0,0,66,0,Math.PI*2);ctx.fill();
+  const da=DROP_ART[d.kind];
+  if(da){
+    const [dw,dh,col]=da;ctx.rotate(d.kind==='Bow'?.45:-.4);ctx.shadowColor=col;ctx.shadowBlur=16;
+    if(CUT[d.kind].complete)ctx.drawImage(CUT[d.kind],-dw/2,-dh/2,dw,dh);
+    ctx.shadowBlur=0;const a=d.spin*1.6;ctx.fillStyle='#fff';ctx.fillRect(Math.cos(a)*dw*.42-2,Math.sin(a)*dh*.5-2,4,4);
+    ctx.restore();return;
   }
-  ctx.fillStyle=isWhistle?'rgba(255,244,180,.95)':(isDanda||isBazooka)?'rgba(32,10,12,.96)':'rgba(232,248,236,.94)';
-  ctx.strokeStyle=(isDanda||isBazooka)?'#ff2e44':'#18261e';ctx.lineWidth=(isDanda||isBazooka)?3.5:2.5;
-  ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,12);ctx.fill();ctx.stroke();
+  if(isBazooka){
+    ctx.rotate(-.55);ctx.shadowColor='#ffd166';ctx.shadowBlur=14;
+    if(rpgCut.complete)ctx.drawImage(rpgCut,-56,-20.5,112,41);
+    ctx.restore();return;
+  }
+  ctx.scale(1.15,1.15);ctx.shadowColor='#ffd166';ctx.shadowBlur=16;
   const map={Pistol:img.pistol_ref,SMG:img.smg_ref,Shotgun:img.shotgun_ref,Bazooka:img.bazooka_ref,Bow:img.bow_ref};
   const pic=map[d.kind];
   if(pic&&pic.complete&&pic.naturalWidth){
@@ -1901,7 +1937,7 @@ function beginRun(){
 }
 // put everything back to how a new game starts
 function restartGame(){
-  stopClips();stopTheme();
+  stopClips();stopTheme();waveKills=0;waveShown=0;dandaVoice=null;
   Object.assign(player,{x:950,y:625,hp:player.max,face:0,angry:false});
   zombies=[];bullets=[];drops=[];particles=[];confetti=[];shockwaves=[];texts=[];
   burnEffects=[];balloons=[];killTimestamps=[];corpses=[];shots=[];stains=[];hexes=[];tracers=[];
