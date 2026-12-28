@@ -198,7 +198,7 @@ const MOBILE=matchMedia('(hover: none) and (pointer: coarse)').matches;
 if(MOBILE)document.body.classList.add('mobile');
 let zoom=1,vignette=null;
 const sprites=new Map();let spritePixels=0;
-let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);
+let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,1.25);
 function resize(){
   // on small screens zoom out so more of the battlefield is visible
   zoom=MOBILE?Math.max(Math.min(1,Math.min(innerWidth,innerHeight)/620),innerWidth/1900,innerHeight/1250):1;
@@ -456,7 +456,7 @@ let whistleCount=0,specialIndex=0,special=null;
 let dandaTimer=0,dandaAngle=0,dandaVoice=null,waveKills=0,waveShown=0;
 const DANDA_LENGTH=460; // Massive spiked danda
 const WHISTLE_BURN_RADIUS=470; // Larger instant-burn radius
-const MAX_ALIVE_ZOMBIES=150; // Hard cap: max enemies alive at once
+const MAX_ALIVE_ZOMBIES=90; // Hard cap: max enemies alive at once
 const MAX_DANDA_TIME=10; // Max stacked danda duration (seconds)
 const MAX_BAZOOKA_AMMO=15; // Max RPG/bazooka ammo
 const MAX_WHISTLES=5; // Max whistles carried
@@ -915,6 +915,8 @@ function spawnDrop(x,y,kind){
 
 function spawnBloodSplash(x,y,count=24,scale=1.7){
   playSplashSound();
+  if(zombies.length>40)count=Math.ceil(count*.4);
+  count=Math.min(count,240-particles.length);
   for(let i=0;i<count;i++){
     let a=Math.random()*Math.PI*2,sp=100+Math.random()*390;
     particles.push({
@@ -1266,7 +1268,8 @@ function update(dt){
     }else if(d.life<=0){drops.splice(drops.indexOf(d),1)}
   }
 
-  for(let p of [...particles]){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;p.life-=dt;if(p.life<=0)particles.splice(particles.indexOf(p),1)}
+  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;p.life-=dt}
+  particles=particles.filter(p=>p.life>0);
   for(let c of [...confetti]){c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=420*dt;c.rot+=dt*8;c.life-=dt;if(c.life<=0)confetti.splice(confetti.indexOf(c),1)}
   for(let s of [...shockwaves]){s.r+=(s.maxR-s.r)*Math.min(1,dt*7.5);s.life-=dt;if(s.life<=0)shockwaves.splice(shockwaves.indexOf(s),1)}
   for(let bf of [...burnEffects]){bf.life-=dt;if(bf.life<=0)burnEffects.splice(burnEffects.indexOf(bf),1)}
@@ -1531,6 +1534,15 @@ function drawZombie(z){
   if(z.web)drawWebLines(z,9);
 }
 
+const glowCache=new Map();
+function drawGlow(pic,x,y,w,h,col){
+  const key=pic.src.length+'|'+w+'|'+h+'|'+col;let c=glowCache.get(key);
+  if(!c){
+    c=document.createElement('canvas');c.width=(w+40)*2;c.height=(h+40)*2;
+    const g=c.getContext('2d');g.scale(2,2);g.shadowColor=col;g.shadowBlur=24;g.drawImage(pic,20,20,w,h);glowCache.set(key,c);
+  }
+  ctx.drawImage(c,x-20,y-20,w+40,h+40);
+}
 function drawHeldWeapon(kind){
   const a=HELD_ART[kind],pic=kind==='Bazooka'?rpgCut:CUT[kind];
   if(!a||!pic||!pic.complete)return;
@@ -1538,10 +1550,9 @@ function drawHeldWeapon(kind){
   ctx.save();
   if(Math.cos(player.face)<0)ctx.scale(1,-1); // keep the gun upright when aiming left
   const since=performance.now()-lastShot,kick=since<90?-6*(1-since/90):0;
-  ctx.shadowColor=col;ctx.shadowBlur=12;
-  ctx.drawImage(pic,x+kick,-h/2,w,h);
+  drawGlow(pic,x+kick,-h/2,w,h,col);
   if(since<60&&kind!=='Bow'){
-    ctx.translate(x+w+kick,kind==='Bazooka'?0:-h*.18);ctx.fillStyle='#fff3a1';ctx.shadowBlur=22;ctx.beginPath();
+    ctx.translate(x+w+kick,kind==='Bazooka'?0:-h*.18);ctx.fillStyle='#fff3a1';ctx.beginPath();
     for(let i=0;i<12;i++){const q=i*Math.PI/6,r=i%2?5:(i?13:28);ctx.lineTo(Math.cos(q)*r,Math.sin(q)*r)}
     ctx.fill();
   }
@@ -1599,17 +1610,17 @@ function drawDrop(d){
   ctx.save();ctx.translate(d.x,d.y+Math.sin(d.spin)*3.5);
   const da=DROP_ART[d.kind];
   if(da){
-    const [dw,dh,col]=da;ctx.rotate(d.kind==='Bow'?.45:-.4);ctx.shadowColor=col;ctx.shadowBlur=16;
-    if(CUT[d.kind].complete)ctx.drawImage(CUT[d.kind],-dw/2,-dh/2,dw,dh);
-    ctx.shadowBlur=0;const a=d.spin*1.6;ctx.fillStyle='#fff';ctx.fillRect(Math.cos(a)*dw*.42-2,Math.sin(a)*dh*.5-2,4,4);
+    const [dw,dh,col]=da;ctx.rotate(d.kind==='Bow'?.45:-.4);
+    if(CUT[d.kind].complete)drawGlow(CUT[d.kind],-dw/2,-dh/2,dw,dh,col);
+    const a=d.spin*1.6;ctx.fillStyle='#fff';ctx.fillRect(Math.cos(a)*dw*.42-2,Math.sin(a)*dh*.5-2,4,4);
     ctx.restore();return;
   }
   if(isBazooka){
-    ctx.rotate(-.55);ctx.shadowColor='#ffd166';ctx.shadowBlur=14;
-    if(rpgCut.complete)ctx.drawImage(rpgCut,-56,-20.5,112,41);
+    ctx.rotate(-.55);
+    if(rpgCut.complete)drawGlow(rpgCut,-56,-20.5,112,41,'#ffd166');
     ctx.restore();return;
   }
-  ctx.scale(1.15,1.15);ctx.shadowColor='#ffd166';ctx.shadowBlur=16;
+  ctx.scale(1.15,1.15);
   const map={Pistol:img.pistol_ref,SMG:img.smg_ref,Shotgun:img.shotgun_ref,Bazooka:img.bazooka_ref,Bow:img.bow_ref};
   const pic=map[d.kind];
   if(pic&&pic.complete&&pic.naturalWidth){
