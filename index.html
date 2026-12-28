@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Zombie Maaro</title>
 <style>
 :root{--ink:#eaf1ed;--muted:#91a39b;--panel:rgba(9,17,19,.88);--line:rgba(178,220,199,.18);--lime:#b8f27a;--red:#ff5252;--gold:#ffd166}
@@ -57,10 +60,52 @@ button:hover{filter:brightness(1.08);transform:translateY(-1px)}
 .balloon::after{content:"";position:absolute;left:50%;top:100%;width:1.5px;height:42px;background:rgba(255,255,255,.45);transform:translateX(-50%)}
 @keyframes balloonRise{0%{transform:translateY(0) translateX(0) rotate(-4deg);opacity:.95}50%{transform:translateY(-55vh) translateX(18px) rotate(5deg)}100%{transform:translateY(-118vh) translateX(-14px) rotate(-3deg);opacity:0}}
 
+
+.credit{font-weight:900;color:var(--gold);letter-spacing:1.5px;font-size:14px;margin:0 0 8px}
+.mobile-only,#touch,#btnWhistle{display:none}
+body.mobile .desktop-only{display:none}
+body.mobile div.mobile-only{display:flex}
+body.mobile p.mobile-only{display:block}
+body.mobile{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.mobile canvas#game{width:100vw;height:100vh;height:100dvh;cursor:default}
+body.mobile #touch{display:block;position:fixed;inset:0;touch-action:none}
+body.mobile #hud{z-index:2}
+body.mobile #top{left:8px;top:8px;width:190px;padding:8px 10px}
+body.mobile #brand{display:none}
+body.mobile #healthrow{margin:0 0 4px;font-size:11px}
+body.mobile #stats{gap:4px 10px;margin-top:6px;font-size:10px}
+body.mobile #weapon{right:8px;top:8px;min-width:0;padding:6px 10px}
+body.mobile #weapon small:first-child{display:none}
+body.mobile #weapon strong{font-size:14px}
+body.mobile #special{right:8px;top:62px;padding:5px 9px;font-size:10px}
+body.mobile #bottom{display:none}
+body.mobile #notice{top:30%;width:92vw;font-size:clamp(15px,4.5vw,26px)}
+body.mobile #pauseBtn{top:118px!important;bottom:auto!important;right:8px!important;padding:8px 11px!important}
+body.mobile #mute{top:158px;bottom:auto;right:8px}
+body.mobile.playing #btnWhistle{display:block}
+#btnWhistle{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:3;width:64px;height:64px;padding:0;border-radius:50%;font-size:26px;background:#13201ecc;color:#fff;border:2px solid #52665c;opacity:.6;touch-action:none}
+#btnWhistle.ready{opacity:1;border-color:var(--gold);box-shadow:0 0 18px #ffd16699}
+#btnWhistle b{position:absolute;right:-2px;top:-4px;font-size:12px;background:var(--gold);color:#102014;border-radius:10px;padding:1px 6px}
+.stick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid #d8efc455;background:#0b151755;pointer-events:none;opacity:0}
+.stick i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#b8f27a99}
+.stick.on{opacity:1}
+body.mobile.playing:not(.over) .stick.idle{opacity:.45}
+body.mobile #overlay{touch-action:pan-y;padding:10px}
+body.mobile #card{margin:auto;padding:16px}
+body.mobile .keys{margin:8px 0}
+@media (orientation:landscape) and (max-height:520px){
+  body.mobile #card h1{font-size:30px;margin:0 0 4px}
+  body.mobile #leaderboard{max-height:120px}
+}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="touch">
+  <div class="stick" id="stickMove"><i></i></div>
+  <div class="stick" id="stickAim"><i></i></div>
+</div>
+<button id="btnWhistle" aria-label="Whistle">📣<b id="whistleCount">0</b></button>
 <div id="hud">
   <div id="top" class="panel">
     <div id="brand">ZOMBIE MAARO</div>
@@ -92,7 +137,7 @@ button:hover{filter:brightness(1.08);transform:translateY(-1px)}
 <div id="pauseOverlay" style="position:fixed;inset:0;background:rgba(3,9,11,.78);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:6">
   <div class="panel" style="padding:28px 36px;text-align:center;border-radius:18px">
     <h2 style="margin:0 0 8px;color:var(--lime);font-size:32px">GAME PAUSED</h2>
-    <p style="margin:0 0 18px;color:var(--muted);font-size:14px">Press ESC or click Resume to keep fighting.</p>
+    <p class="desktop-only" style="margin:0 0 18px;color:var(--muted);font-size:14px">Press ESC or click Resume to keep fighting.</p><p class="mobile-only" style="margin:0 0 18px;color:var(--muted);font-size:14px">Tap Resume to keep fighting.</p>
     <button id="resumeBtn">RESUME</button>
   </div>
 </div>
@@ -100,15 +145,17 @@ button:hover{filter:brightness(1.08);transform:translateY(-1px)}
 <div id="overlay">
   <div id="card">
     <h1>ZOMBIE MAARO</h1>
+    <div class="credit">Cooked by Sagar Farswan</div>
     <div>
       <input id="playerNameInput" type="text" maxlength="20" placeholder="Enter your name for leaderboard">
     </div>
-    <div class="keys">
+    <div class="keys desktop-only">
       <span>W A S D · MOVE</span>
       <span>MOUSE · AIM</span>
       <span>SPACE / CLICK · FIRE</span>
       <span>E · WHISTLE</span>
     </div>
+    <div class="keys mobile-only"><span>LEFT THUMB · MOVE</span><span>RIGHT THUMB · AIM + FIRE</span><span>📣 · WHISTLE</span></div>
     <button id="start">START GAME</button>
     <div id="leaderboard">
       <h3>🏆 HIGHEST SCORE LEADERBOARD</h3>
@@ -128,9 +175,22 @@ button:hover{filter:brightness(1.08);transform:translateY(-1px)}
 
 <script>
 (()=>{
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const canvas=document.getElementById('game');
+let ctx=canvas.getContext('2d',{alpha:false});
+// phones and tablets: the main pointer is a finger. Laptops and PCs (even touch laptops) stay in desktop mode.
+const MOBILE=matchMedia('(hover: none) and (pointer: coarse)').matches;
+if(MOBILE)document.body.classList.add('mobile');
+let zoom=1,vignette=null;
+const sprites=new Map();let spritePixels=0;
 let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);
-function resize(){W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+function resize(){
+  // on small screens zoom out so more of the battlefield is visible
+  zoom=MOBILE?Math.max(Math.min(1,Math.min(innerWidth,innerHeight)/620),innerWidth/1900,innerHeight/1250):1;
+  W=innerWidth/zoom;H=innerHeight/zoom;
+  canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr);
+  ctx.setTransform(dpr*zoom,0,0,dpr*zoom,0,0);
+  vignette=null;sprites.clear();spritePixels=0;
+}
 addEventListener('resize',resize);resize();
 
 const img={};
@@ -364,7 +424,8 @@ const MAX_ALIVE_ZOMBIES=150; // Hard cap: max enemies alive at once
 const MAX_DANDA_TIME=500; // Max stacked danda duration (seconds)
 const MAX_BAZOOKA_AMMO=50; // Max RPG/bazooka ammo
 const MAX_WHISTLES=45; // Max whistles carried
-const WHISTLE_DURATION=5; // Active whistle summon duration (seconds)
+const WHISTLE_DURATION=5;
+const sticks={move:{id:null,x:0,y:0},aim:{id:null,x:0,y:0,free:true}}; // Active whistle summon duration (seconds)
 let burnEffects=[],balloons=[],killTimestamps=[],lastMegaBurst=0;
 let grassCanvas=null,grassPattern=null;
 let frame=0,lastTime=0,shake=0;
@@ -486,7 +547,7 @@ function updatePowers(dt){
   for(const st of [...stains]){st.life-=dt;if(st.life<=0)stains.splice(stains.indexOf(st),1)}
 }
 function drawStains(){
-  for(const st of stains){ctx.globalAlpha=Math.min(.55,st.life*.3);ctx.fillStyle='#6d0611';ctx.beginPath();ctx.ellipse(st.x,st.y,st.r*1.3,st.r*.7,0,0,7);ctx.fill()}
+  for(const st of stains){if(!onScreen(st.x,st.y,80))continue;ctx.globalAlpha=Math.min(.55,st.life*.3);ctx.fillStyle='#6d0611';ctx.beginPath();ctx.ellipse(st.x,st.y,st.r*1.3,st.r*.7,0,0,7);ctx.fill()}
   ctx.globalAlpha=1;
 }
 function drawShot(sh){
@@ -657,13 +718,16 @@ function candyCelebrate(word,poppers=0,withBalloons=false){
   }
 }
 
+const hudLast={};
+function setHud(id,v){if(hudLast[id]!==v){hudLast[id]=v;$(id).textContent=v}}
 function updateHud(){
-  $('healthtxt').textContent=Math.ceil(player.hp)+' / 2000';
-  $('healthfill').style.width=(player.hp/2000*100)+'%';
-  $('wave').textContent=wave;$('score').textContent=score;$('kills').textContent=kills;$('zcount').textContent=zombies.length;
-  $('weaponname').textContent=weapon;$('ammo').textContent=weapon==='Bazooka'?bazookaAmmo+' ROUNDS':'∞ AMMO';
-  $('whistleState').textContent=whistleCount>0?`x${whistleCount} READY`:'0';
-  $('dandaState').textContent=dandaTimer>0?`${dandaTimer.toFixed(1)}s`:'0.0s';
+  setHud('healthtxt',Math.ceil(player.hp)+' / 2000');
+  const hp=(player.hp/2000*100).toFixed(1)+'%';if(hudLast.fill!==hp){hudLast.fill=hp;$('healthfill').style.width=hp}
+  setHud('wave',wave);setHud('score',score);setHud('kills',kills);setHud('zcount',zombies.length);
+  setHud('weaponname',weapon);setHud('ammo',weapon==='Bazooka'?bazookaAmmo+' ROUNDS':'∞ AMMO');
+  setHud('whistleState',whistleCount>0?`x${whistleCount} READY`:'0');
+  setHud('dandaState',dandaTimer>0?`${dandaTimer.toFixed(1)}s`:'0.0s');
+  if(MOBILE){const n=String(whistleCount);if(hudLast.w!==n){hudLast.w=n;$('whistleCount').textContent=n;$('btnWhistle').classList.toggle('ready',whistleCount>0)}}
 }
 
 function getWaveHpMult(){
@@ -973,6 +1037,20 @@ function specialAttack(dt){
 
 function startWave(){wave++;spawned=0;toSpawn=Math.min(30+wave*8,165);notify(wave===DANCER_FIRST_WAVE?'WAVE '+wave+' — DANCING ZOMBIES AA GAYE! 🕺':'WAVE '+wave+' — ZOMBIE MAARO!')}
 
+// right thumb: drag to aim; just touch and hold to auto-aim at the nearest zombie
+function touchAim(){
+  const st=sticks.aim;mouse.down=st.id!==null;
+  let ax=null,ay=0;
+  if(st.id!==null&&!st.free){ax=st.x;ay=st.y}
+  else if(st.id!==null){
+    let best=null,bd=1e9;
+    for(const z of zombies){const d=Math.hypot(z.x-player.x,z.y-player.y);if(d<bd){bd=d;best=z}}
+    if(best){ax=best.x-player.x;ay=best.y-player.y}
+  }else if(sticks.move.id!==null){ax=sticks.move.x;ay=sticks.move.y}
+  if(ax===null||(!ax&&!ay))ax=Math.cos(player.face),ay=Math.sin(player.face);
+  const n=Math.hypot(ax,ay);
+  mouse.x=player.x-camera.x+ax/n*100;mouse.y=player.y-camera.y+ay/n*100;
+}
 function update(dt){
   if(!started||gameOver||paused)return;
   frame++;
@@ -980,9 +1058,11 @@ function update(dt){
 
   let dx=(keys.d||keys.D||keys.ArrowRight?1:0)-(keys.a||keys.A||keys.ArrowLeft?1:0);
   let dy=(keys.s||keys.S||keys.ArrowDown?1:0)-(keys.w||keys.W||keys.ArrowUp?1:0);
+  if(MOBILE&&sticks.move.id!==null&&Math.hypot(sticks.move.x,sticks.move.y)>.18){dx=sticks.move.x;dy=sticks.move.y}
   let m=Math.hypot(dx,dy)||1;
   player.x=Math.max(38,Math.min(world.w-38,player.x+dx/m*player.speed*dt));
   player.y=Math.max(38,Math.min(world.h-38,player.y+dy/m*player.speed*dt));
+  if(MOBILE)touchAim();
   player.face=aim();
 
   if(keys[' ']||keys.Space||mouse.down)fire();
@@ -1085,7 +1165,7 @@ function update(dt){
     const touchesBox=Math.abs(player.x-d.x)<=(boxW/2+pad)&&Math.abs(player.y-d.y)<=(boxH/2+pad);
     if(touchesBox){
       if(d.kind==='Whistle'){
-        if(whistleCount<MAX_WHISTLES){whistleCount++;notify(`WHISTLE x${whistleCount}/${MAX_WHISTLES} — PRESS E`)}
+        if(whistleCount<MAX_WHISTLES){whistleCount++;notify(`WHISTLE x${whistleCount}/${MAX_WHISTLES} — ${MOBILE?'TAP 📣':'PRESS E'}`)}
         else{notify(`WHISTLE MAX (${MAX_WHISTLES})`)}
         drops.splice(drops.indexOf(d),1);updateHud();
       }else if(d.kind==='Danda'){
@@ -1129,6 +1209,7 @@ function update(dt){
       candyCelebrate('NEW HIGH SCORE!',4,true);
     }
     $('overlay').style.display='flex';
+    document.body.classList.remove('playing');releaseSticks();
     $('card').innerHTML=`
       <div style="color:${isNewBest?'#ffd166':'#ff7777'};font-weight:900;letter-spacing:3px">${isNewBest?'🎉 NEW HIGH SCORE! 🎉':'ZOMBIE MAARO'}</div>
       <h1 style="font-size:clamp(34px,7vw,58px)">${isNewBest?'LEGENDARY RUN! 🏆':'Ghee khatam 💀'}</h1>
@@ -1147,9 +1228,32 @@ function update(dt){
   updateHud();
 }
 
-function drawDancer(z){
-  const r=z.r,t=frame*.2+z.phase,beat=Math.sin(t),hue=(frame*4+z.phase*60)%360;
-  ctx.save();ctx.translate(z.x,z.y);ctx.lineCap='round';ctx.lineJoin='round';
+// --- SPRITE CACHE: each look is painted once, then reused (much faster, looks the same) ---
+const bucket=(t,n)=>((Math.round(t/(Math.PI*2)*n)%n)+n)%n;
+function getSprite(key,half,paint){
+  let c=sprites.get(key);
+  if(c)return c;
+  const res=dpr*zoom,size=Math.ceil(half*2*res);
+  c=document.createElement('canvas');c.width=c.height=size;
+  const g=c.getContext('2d'),main=ctx;
+  g.setTransform(res,0,0,res,size/2,size/2);
+  ctx=g;try{paint()}finally{ctx=main}
+  c.world=size/res;
+  spritePixels+=size*size;sprites.set(key,c);
+  const limit=MOBILE?12e6:32e6;
+  for(const [k,v] of sprites){if(spritePixels<=limit)break;spritePixels-=v.width*v.height;sprites.delete(k)}
+  return c;
+}
+function blit(x,y,key,half,paint,k=1){
+  const c=getSprite(key,half,paint),w=c.world*k,res=dpr*zoom;
+  // snapping to whole screen pixels keeps sprites sharp and quick to draw
+  ctx.drawImage(c,Math.round((x-w/2)*res)/res,Math.round((y-w/2)*res)/res,w,w);
+}
+function drawWebLines(z,gap){ctx.strokeStyle='#d8f6ff';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<5;i++){ctx.moveTo(z.x-z.r,z.y-z.r+i*gap);ctx.lineTo(z.x+z.r,z.y+z.r-i*gap)}ctx.stroke()}
+
+function paintDancer(z,r,t,hue){
+  const beat=Math.sin(t),up=beat>0;
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
   // flashing disco floor
   ctx.fillStyle=`hsla(${hue},100%,60%,.28)`;
   ctx.beginPath();ctx.ellipse(0,r*1.55,r*1.7,r*.7,0,0,Math.PI*2);ctx.fill();
@@ -1159,7 +1263,7 @@ function drawDancer(z){
       ctx.lineTo(pts[2],pts[3]);ctx.lineTo(pts[4],pts[5]);ctx.stroke();
     }
   };
-  const hip=beat*r*.3,up=beat>0;
+  const hip=beat*r*.3;
   // kicking legs
   limb([hip-9,r*.95, hip-r*.55,r*1.25, -r*.45,r*1.6-(up?14:0)],'#3a86ff');
   limb([hip+9,r*.95, hip+r*.55,r*1.25,  r*.45,r*1.6-(up?0:14)],'#3a86ff');
@@ -1186,21 +1290,27 @@ function drawDancer(z){
   ctx.fillStyle='#3b0710';ctx.beginPath();ctx.arc(0,r*.22,r*.42,0,Math.PI);ctx.fill();
   ctx.fillStyle='#ff6fae';ctx.beginPath();ctx.ellipse(beat*4,r*.62,r*.16,r*.24,beat*.4,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#fff';ctx.fillRect(-r*.2,r*.22,r*.18,r*.2);ctx.fillRect(r*.02,r*.22,r*.18,r*.2);
-  if(z.web){ctx.strokeStyle='#d8f6ff';ctx.lineWidth=3;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-r,-r+i*14);ctx.lineTo(r,r-i*14);ctx.stroke()}}
-  ctx.restore();
-  // floating music note
-  ctx.save();ctx.fillStyle=`hsl(${hue},100%,75%)`;ctx.font='900 22px Trebuchet MS';ctx.textAlign='center';
-  ctx.fillText(up?'♪':'♫',z.x+Math.cos(t*.7)*r*1.4,z.y-r*1.5+Math.sin(t)*6);
   ctx.restore();
 }
 
-function drawMonster(z){
-  const r=z.r,k=z.type.kind,t=frame*.18+z.phase,sw=Math.sin(t),flip=player.x<z.x?-1:1;
+function drawDancer(z){
+  const r=Math.round(z.r/2)*2,t=frame*.2+z.phase,hue=(frame*4+z.phase*60)%360;
+  const tb=bucket(t,12),hb=Math.floor(hue/30)%12;
+  blit(z.x,z.y,'d|'+r+'|'+tb+'|'+hb+'|'+(z.hit>0?1:0),Math.ceil(r*2.4+14),()=>paintDancer({hit:z.hit>0},r,tb*Math.PI/6,hb*30+15));
+  if(z.web)drawWebLines(z,14);
+  // floating music note
+  ctx.save();ctx.fillStyle=`hsl(${hue},100%,75%)`;ctx.font='900 22px Trebuchet MS';ctx.textAlign='center';
+  ctx.fillText(Math.sin(t)>0?'♪':'♫',z.x+Math.cos(t*.7)*z.r*1.4,z.y-z.r*1.5+Math.sin(t)*6);
+  ctx.restore();
+}
+
+function paintMonster(k,r,t,flip){
+  const sw=Math.sin(t);
   const dot=(x,y,s,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,s,0,7);ctx.fill()};
   const line=(c,w,...p)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);ctx.stroke()};
   const shape=(c,...p)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);ctx.closePath();ctx.fill()};
   const oval=(c,x,y,a,b)=>{ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,7);ctx.fill()};
-  ctx.save();ctx.translate(z.x,z.y);ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
   oval('#0007',0,r*1.15,r*1.1,r*.35);
   ctx.save();ctx.scale(flip,1);
   if(k==='dog'){
@@ -1246,7 +1356,14 @@ function drawMonster(z){
     shape('#fff27a',-r*.6,r*.25,-r*.3,r*.38,-r*.15,r*.28,0,r*.42,r*.15,r*.28,r*.3,r*.38,r*.6,r*.25,r*.3,r*.65,-r*.3,r*.65);
   }
   ctx.restore();
-  if(z.hit>0){ctx.globalAlpha=.35;dot(0,0,r,'#fff');ctx.globalAlpha=1}
+  ctx.restore();
+}
+
+function drawMonster(z){
+  const r=z.r,rr=Math.round(r/2)*2,k=z.type.kind,flip=player.x<z.x?-1:1,tb=bucket(frame*.18+z.phase,12);
+  blit(z.x,z.y,'m|'+k+'|'+rr+'|'+tb+'|'+flip,Math.ceil(rr*2.4+14),()=>paintMonster(k,rr,tb*Math.PI/6,flip));
+  ctx.save();ctx.translate(z.x,z.y);
+  if(z.hit>0){ctx.globalAlpha=.35;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.globalAlpha=1}
   if(z.type.boss){
     ctx.fillStyle='#000a';ctx.fillRect(-r,-r*1.95,r*2,8);ctx.fillStyle='#ff3b3b';ctx.fillRect(-r,-r*1.95,r*2*Math.max(0,z.hp/z.max),8);
     ctx.fillStyle='#fff';ctx.font='900 14px Trebuchet MS';ctx.textAlign='center';ctx.fillText(z.type.name,0,-r*1.95-6);
@@ -1254,20 +1371,13 @@ function drawMonster(z){
   ctx.restore();
 }
 
-function drawZombie(z){
-  if(z.type.kind){drawMonster(z);return}
-  if(z.type.dancer){drawDancer(z);return}
-  const isApex=!!z.type.apex;
-  const tier=z.type.tier||0;
-  ctx.save();ctx.translate(z.x,z.y);
-  if(z.dashTimer>0){ctx.strokeStyle='rgba(255,230,90,.65)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,z.r+10,0,Math.PI*2);ctx.stroke()}
-  if(isApex){ctx.strokeStyle=tier>=4?'rgba(255,174,0,.55)':'rgba(255,25,55,.45)';ctx.lineWidth=tier>=3?8:6;ctx.beginPath();ctx.arc(0,0,z.r+7,0,Math.PI*2);ctx.stroke()}
-  const bob=Math.sin(frame*(isApex?.22:.14)+z.phase)*2.5;
-  ctx.translate(0,bob);
+function paintZombie(z,a){
+  const isApex=!!z.type.apex,tier=z.type.tier||0;
+  ctx.save();
   ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(2,z.r*.62+(tier>=1?24:0),z.r*1.08,z.r*.54,0,0,Math.PI*2);ctx.fill();
   // Evolved zombies: muscular torso, six-pack abs, arms/hands, and legs!
   if(tier>=1){
-    const stride=Math.sin(frame*.22+z.phase)*7;
+    const stride=Math.sin(a)*7;
     // Legs
     ctx.strokeStyle='#140608';ctx.lineWidth=12;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(-z.r*.38,z.r*.9);ctx.lineTo(-z.r*.42,z.r*1.55+stride);ctx.stroke();
@@ -1286,7 +1396,7 @@ function drawZombie(z){
       ctx.beginPath();ctx.roundRect(z.r*.05,ay,z.r*.29,z.r*.16,3);ctx.fill();
     }
     // Muscular arms & clawed hands
-    const swing=Math.cos(frame*.22+z.phase)*6;
+    const swing=Math.cos(a)*6;
     ctx.strokeStyle='#140608';ctx.lineWidth=13;
     ctx.beginPath();ctx.moveTo(-z.r*.72,z.r*.42);ctx.lineTo(-z.r*1.28,z.r*.72+swing);ctx.stroke();
     ctx.beginPath();ctx.moveTo(z.r*.72,z.r*.42);ctx.lineTo(z.r*1.28,z.r*.72-swing);ctx.stroke();
@@ -1322,8 +1432,20 @@ function drawZombie(z){
   for(let i=-z.r*.34;i<=z.r*.34;i+=step){
     ctx.beginPath();ctx.moveTo(i-2.2,z.r*.16);ctx.lineTo(i,z.r*.44);ctx.lineTo(i+2.2,z.r*.16);ctx.closePath();ctx.fill();
   }
-  if(z.web){ctx.strokeStyle='#d8f6ff';ctx.lineWidth=3;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-z.r,-z.r+i*9);ctx.lineTo(z.r,z.r-i*9);ctx.stroke()}}
   ctx.restore();
+}
+
+function drawZombie(z){
+  if(z.type.kind){drawMonster(z);return}
+  if(z.type.dancer){drawDancer(z);return}
+  const isApex=!!z.type.apex,tier=z.type.tier||0,r=Math.round(z.r/8)*8||8,k=z.r/r;
+  if(z.dashTimer>0){ctx.strokeStyle='rgba(255,230,90,.65)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(z.x,z.y,z.r+10,0,Math.PI*2);ctx.stroke()}
+  if(isApex){ctx.strokeStyle=tier>=4?'rgba(255,174,0,.55)':'rgba(255,25,55,.45)';ctx.lineWidth=tier>=3?8:6;ctx.beginPath();ctx.arc(z.x,z.y,z.r+7,0,Math.PI*2);ctx.stroke()}
+  const bob=Math.sin(frame*(isApex?.22:.14)+z.phase)*2.5;
+  const ab=tier>=1?bucket(frame*.22+z.phase,12):0;
+  blit(z.x,z.y+bob,'z|'+z.type.name+'|'+z.type.color+'|'+tier+'|'+r+'|'+ab,Math.ceil(tier?r*1.6+14:isApex?r+20:r*1.2+6),()=>paintZombie({type:z.type,r,hit:0},ab*Math.PI/6),k);
+  if(z.hit>0){ctx.strokeStyle='#fff';ctx.lineWidth=isApex?4:3;ctx.beginPath();ctx.arc(z.x,z.y+bob,z.r,0,Math.PI*2);ctx.stroke()}
+  if(z.web)drawWebLines(z,9);
 }
 
 function drawHeldWeapon(kind){
@@ -1598,6 +1720,21 @@ function drawBullet(b){
   ctx.restore();
 }
 
+const onScreen=(x,y,m)=>x>camera.x-m&&x<camera.x+W+m&&y>camera.y-m&&y<camera.y+H+m;
+const textCache=new Map();
+function textSprite(str,big){
+  const key=(big?'B':'s')+str+zoom;let c=textCache.get(key);
+  if(c)return c;
+  const res=dpr*zoom,px=big?46:19,font='900 '+px+'px Trebuchet MS';
+  ctx.save();ctx.font=font;const wide=ctx.measureText(str).width+16;ctx.restore();
+  const tall=px*1.6;
+  c=document.createElement('canvas');c.width=Math.ceil(wide*res);c.height=Math.ceil(tall*res);
+  const g=c.getContext('2d');g.scale(res,res);g.font=font;g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';g.fillStyle=big?'#ffeb85':'#f5d7c7';
+  g.strokeText(str,wide/2,tall*.68);g.fillText(str,wide/2,tall*.68);
+  c.world=c.width/res;c.tall=c.height/res;
+  textCache.set(key,c);if(textCache.size>120)textCache.delete(textCache.keys().next().value);
+  return c;
+}
 function draw(){
   if(particles.length>350)particles.splice(0,particles.length-350);
   if(burnEffects.length>40)burnEffects.splice(0,burnEffects.length-40);
@@ -1606,13 +1743,13 @@ function draw(){
   ctx.translate(-camera.x+sx,-camera.y+sy);
   initGrassTexture();
   ctx.fillStyle=grassPattern||'#1c351e';
-  ctx.fillRect(0,0,world.w,world.h);
+  {const x0=Math.max(0,camera.x-80),y0=Math.max(0,camera.y-80);ctx.fillRect(x0,y0,Math.min(world.w,camera.x+W+80)-x0,Math.min(world.h,camera.y+H+80)-y0)}
   ctx.fillStyle='#293638';ctx.fillRect(0,0,world.w,24);ctx.fillRect(0,world.h-24,world.w,24);ctx.fillRect(0,0,24,world.h);ctx.fillRect(world.w-24,0,24,world.h);
   ctx.strokeStyle='#70847a';ctx.lineWidth=4;ctx.strokeRect(24,24,world.w-48,world.h-48);
 
   drawStains();
-  for(let d of drops)drawDrop(d);
-  for(let z of zombies)if(z.x>camera.x-90&&z.x<camera.x+W+90&&z.y>camera.y-90&&z.y<camera.y+H+90)drawZombie(z);
+  for(let d of drops)if(onScreen(d.x,d.y,170))drawDrop(d);
+  for(let z of zombies)if(onScreen(z.x,z.y,150))drawZombie(z);
   for(const z of zombies){
     if(z.stun>0)emoji(z.icon,z.x,z.y-z.r-14,28);
     if(z.web>0){
@@ -1626,16 +1763,27 @@ function draw(){
   for(let b of bullets)drawBullet(b);
   for(const h of hexes){ctx.fillStyle='#b14cff66';ctx.beginPath();ctx.arc(h.x,h.y,15,0,7);ctx.fill();ctx.fillStyle='#d9ffb3';ctx.beginPath();ctx.arc(h.x,h.y,7,0,7);ctx.fill()}
   for(let s of shockwaves){ctx.save();ctx.globalAlpha=Math.max(0,s.life*1.4);ctx.strokeStyle='#ffae42';ctx.lineWidth=18*s.life;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.stroke();ctx.restore()}
-  for(let bf of burnEffects){ctx.save();ctx.globalAlpha=Math.max(0,bf.life*1.2);let fg=ctx.createRadialGradient(bf.x,bf.y,2,bf.x,bf.y,bf.r);fg.addColorStop(0,'#fff3a1');fg.addColorStop(.5,'#ff6b00');fg.addColorStop(1,'rgba(255,30,0,0)');ctx.fillStyle=fg;ctx.beginPath();ctx.arc(bf.x,bf.y,bf.r,0,Math.PI*2);ctx.fill();ctx.restore()}
-  for(let p of particles){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}
+  for(let bf of burnEffects){if(!onScreen(bf.x,bf.y,bf.r))continue;ctx.globalAlpha=Math.max(0,Math.min(1,bf.life*1.2));
+    ctx.drawImage(getSprite('burn',50,()=>{const g=ctx.createRadialGradient(0,0,2,0,0,48);g.addColorStop(0,'#fff3a1');g.addColorStop(.5,'#ff6b00');g.addColorStop(1,'rgba(255,30,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,48,0,7);ctx.fill()}),bf.x-bf.r*50/48,bf.y-bf.r*50/48,bf.r*100/48,bf.r*100/48)}
+  ctx.globalAlpha=1;
+  {const groups=new Map();
+    for(const p of particles){if(p.life<=0||!onScreen(p.x,p.y,40))continue;const key=p.color+'|'+Math.ceil(Math.min(1,p.life)*8);let g=groups.get(key);if(!g)groups.set(key,g=[]);g.push(p)}
+    for(const [key,g] of groups){const [color,al]=key.split('|');ctx.globalAlpha=al/8;ctx.fillStyle=color;ctx.beginPath();for(const p of g){ctx.moveTo(p.x+p.r,p.y);ctx.arc(p.x,p.y,p.r,0,7)}ctx.fill()}}
   for(let c of confetti){ctx.save();ctx.globalAlpha=Math.max(0,c.life);ctx.translate(c.x,c.y);ctx.rotate(c.rot);ctx.fillStyle=c.color;ctx.fillRect(-c.w/2,-c.h/2,c.w,c.h);ctx.restore()}
   ctx.globalAlpha=1;
-  for(let t of texts){ctx.globalAlpha=Math.max(0,t.life);ctx.fillStyle=t.big?'#ffeb85':'#f5d7c7';ctx.font=t.big?'900 46px Trebuchet MS':'900 19px Trebuchet MS';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#000';ctx.strokeText(t.t,t.x,t.y);ctx.fillText(t.t,t.x,t.y)}
+  for(const t of texts){if(!onScreen(t.x,t.y,320))continue;ctx.globalAlpha=Math.max(0,Math.min(1,t.life));
+    const c=textSprite(String(t.t),!!t.big);ctx.drawImage(c,t.x-c.world/2,t.y-c.tall*.68,c.world,c.tall)}
   ctx.globalAlpha=1;
   drawSpecial();drawPlayer();ctx.restore();
 
-  let grad=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.72);
-  grad.addColorStop(0,'#0000');grad.addColorStop(1,'#0009');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  if(!vignette){
+    vignette=document.createElement('canvas');vignette.width=Math.ceil(W/4);vignette.height=Math.ceil(H/4);
+    const g=vignette.getContext('2d');g.scale(.25,.25);
+    const grad=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.72);
+    grad.addColorStop(0,'#0000');grad.addColorStop(1,'#0009');g.fillStyle=grad;g.fillRect(0,0,W,H);
+  }
+  ctx.drawImage(vignette,0,0,W,H);
+  if(MOBILE){if(shake>0)shake*=.84;return}
   ctx.strokeStyle='#d8efc4aa';ctx.lineWidth=1;ctx.beginPath();ctx.arc(mouse.x,mouse.y,7,0,7);
   ctx.moveTo(mouse.x-12,mouse.y);ctx.lineTo(mouse.x-5,mouse.y);ctx.moveTo(mouse.x+5,mouse.y);ctx.lineTo(mouse.x+12,mouse.y);
   ctx.moveTo(mouse.x,mouse.y-12);ctx.lineTo(mouse.x,mouse.y-5);ctx.moveTo(mouse.x,mouse.y+5);ctx.lineTo(mouse.x,mouse.y+12);ctx.stroke();
@@ -1645,15 +1793,72 @@ function draw(){
 function loop(t){let dt=Math.min(.033,(t-lastTime)/1000||0);lastTime=t;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
+// full screen: browsers only allow it right after a tap or click, so it starts with Start / Resume
+const root=document.documentElement;
+function goFullscreen(){
+  if(document.fullscreenElement||document.webkitFullscreenElement)return;
+  const f=root.requestFullscreen||root.webkitRequestFullscreen;
+  if(f){try{const p=f.call(root);if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+}
+// leaving full screen (Esc, or the phone's back gesture) pauses the game
+for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{
+  if(!(document.fullscreenElement||document.webkitFullscreenElement)&&!paused)setPaused(true);
+});
+function releaseSticks(){
+  for(const k of ['move','aim']){sticks[k].id=null;sticks[k].x=sticks[k].y=0}
+  mouse.down=false;if(MOBILE)homeSticks();
+}
+function homeSticks(){
+  for(const [el,x] of [[$('stickMove'),90],[$('stickAim'),innerWidth-90]]){
+    el.className='stick idle';el.style.left=x+'px';el.style.top=(innerHeight-100)+'px';el.firstElementChild.style.transform='';
+  }
+}
+if(MOBILE){
+  $('pauseBtn').textContent='⏸ Pause';
+  const pad=$('touch');
+  homeSticks();addEventListener('resize',releaseSticks);
+  pad.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    const k=e.clientX<innerWidth/2?'move':'aim',st=sticks[k];
+    if(st.id!==null)return;
+    st.id=e.pointerId;st.ox=e.clientX;st.oy=e.clientY;st.x=st.y=0;st.free=true;
+    const el=$(k==='move'?'stickMove':'stickAim');el.className='stick on';el.style.left=e.clientX+'px';el.style.top=e.clientY+'px';
+    try{pad.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  pad.addEventListener('pointermove',e=>{
+    for(const k of ['move','aim']){
+      const st=sticks[k];if(st.id!==e.pointerId)continue;
+      let x=(e.clientX-st.ox)/50,y=(e.clientY-st.oy)/50;const n=Math.hypot(x,y);
+      if(n>1){x/=n;y/=n}
+      st.x=x;st.y=y;if(n>.35)st.free=false;
+      $(k==='move'?'stickMove':'stickAim').firstElementChild.style.transform=`translate(${x*40}px,${y*40}px)`;
+    }
+  });
+  const up=e=>{
+    for(const k of ['move','aim']){
+      const st=sticks[k];if(st.id!==e.pointerId)continue;
+      st.id=null;st.x=st.y=0;
+      const el=$(k==='move'?'stickMove':'stickAim');el.firstElementChild.style.transform='';
+      el.className='stick idle';el.style.left=(k==='move'?90:innerWidth-90)+'px';el.style.top=(innerHeight-100)+'px';
+    }
+  };
+  pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
+  $('btnWhistle').addEventListener('pointerdown',e=>{e.preventDefault();useWhistle()});
+  addEventListener('contextmenu',e=>e.preventDefault());
+}
+// switching to another app or tab pauses the game
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keys={};releaseSticks();if(MOBILE&&!paused)setPaused(true)}});
+
 function setPaused(val){
   if(!started||gameOver)return;
   paused=val;
+  releaseSticks();
   if(special){if(paused)stopTheme();else startTheme(special.name,special.key)}
   $('pauseOverlay').style.display=paused?'flex':'none';
   playUiClick();
 }
 $('pauseBtn').onclick=()=>setPaused(!paused);
-$('resumeBtn').onclick=()=>setPaused(false);
+$('resumeBtn').onclick=()=>{goFullscreen();setPaused(false)};
 addEventListener('keydown',e=>{
   keys[e.key]=true;
   if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)&&e.target.tagName!=='INPUT')e.preventDefault();
@@ -1667,9 +1872,11 @@ addEventListener('mouseup',()=>mouse.down=false);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 
 $('start').onclick=()=>{
+  goFullscreen();
   saveMyProfile(nameInput?nameInput.value:'Survivor');
   ac();started=true;playStartFanfare();
   $('overlay').style.display='none';
+  document.body.classList.add('playing');
   candyCelebrate('LET’S GO!');
   notify('WAVE 1 — ZOMBIE MAARO!');
   updateHud();
